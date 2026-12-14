@@ -29,7 +29,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 # Ensure UTF-8 stdout/stderr on Windows consoles (e.g., cp1252 over SSH)
 for _stream in (sys.stdout, sys.stderr):
@@ -1644,6 +1644,24 @@ def cmd_fs_read_chunk(args: argparse.Namespace) -> int:
     return 0
 
 
+def _resolve_tz(name: str | None) -> dt.tzinfo:
+    """Resolve a timezone cleanly without requiring external tzdata for UTC."""
+    if not name or name.strip().upper() in ("UTC", "ETC/UTC", "GMT", "Z"):
+        return dt.timezone.utc
+    cleaned = name.strip()
+    m = re.match(r"^(?:UTC)?([+-])(\d{1,2})(?::?(\d{2}))?$", cleaned, re.IGNORECASE)
+    if m:
+        sign = 1 if m.group(1) == "+" else -1
+        hours, mins = int(m.group(2)), int(m.group(3) or 0)
+        return dt.timezone(sign * dt.timedelta(hours=hours, minutes=mins), name=cleaned)
+    try:
+        return ZoneInfo(cleaned)
+    except ZoneInfoNotFoundError as exc:
+        raise PiecesRestError(
+            f"Unknown timezone '{name}'. Install 'tzdata' for IANA zones on Windows or pass UTC/+HH:MM."
+        ) from exc
+
+
 def _parse_iso(ts: str) -> dt.datetime:
     if ts.endswith("Z"):
         ts = ts[:-1] + "+00:00"
@@ -1654,7 +1672,7 @@ def _parse_iso(ts: str) -> dt.datetime:
 
 
 def cmd_time_compute(args: argparse.Namespace) -> int:
-    tz = ZoneInfo(args.tz) if args.tz else dt.timezone.utc
+    tz = _resolve_tz(args.tz)
     if args.op == "now":
         now = dt.datetime.now(tz)
         emit({"iso": now.isoformat(), "utc": now.astimezone(dt.timezone.utc).isoformat(), "tz": str(tz)}, args.format)
@@ -1682,7 +1700,7 @@ def cmd_time_compute(args: argparse.Namespace) -> int:
 
 
 def cmd_extract_temporal_range(args: argparse.Namespace) -> int:
-    tz = ZoneInfo(args.tz) if args.tz else dt.timezone.utc
+    tz = _resolve_tz(args.tz)
     now = _parse_iso(args.now).astimezone(tz) if args.now else dt.datetime.now(tz)
     expr = args.expression.strip().lower()
 
