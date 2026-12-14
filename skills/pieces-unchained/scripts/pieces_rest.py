@@ -558,6 +558,7 @@ def cmd_health(args: argparse.Namespace) -> int:
     _, health_val = client.get("/.well-known/health")
     _, version_val = client.get("/.well-known/version")
     user_status, user_body = client.get("/user")
+    models_status, _ = client.get("/models")
     token_status, _ = client.get("/user/token/metadata")
 
     mcp_probe_blocked = False
@@ -583,29 +584,30 @@ def cmd_health(args: argparse.Namespace) -> int:
     except Exception:
         mcp_status = 0
 
-    user_email = None
-    if isinstance(user_body, dict):
-        user_email = (user_body.get("user") or user_body).get("email")
+    user_record = (user_body.get("user") or user_body) if isinstance(user_body, dict) else {}
+    user_email = user_record.get("email") if isinstance(user_record, dict) else None
+    has_cached_user = bool(isinstance(user_record, dict) and (user_record.get("id") or user_email))
+    rest_write_ready = user_status == 200 and models_status == 200 and has_cached_user
 
-    if user_status == 401:
+    if user_status == 401 or models_status == 401 or (user_status == 200 and not has_cached_user):
         state = "SIGNED_OUT_401"
         remediation = (
-            "PiecesOS is running, but no user account is cached locally (HTTP 401 Unauthenticated). "
+            "PiecesOS is running, but no user account is cached locally (/user empty or /models 401). "
             "Sign into Pieces Desktop once to populate local user state; REST storage cannot work until "
             "a local user exists. Offline fs-*, browser-*, and time-* subcommands still work."
         )
         exit_code = 1
-    elif user_status == 200 and (token_status >= 400 or mcp_probe_blocked):
+    elif rest_write_ready and (token_status >= 400 or mcp_probe_blocked):
         state = "MCP_GATED_REST_READY"
         remediation = "Local user cache active and REST read/write is READY. Prefer pieces_rest.py over gated MCP."
         exit_code = 0
-    elif user_status == 200:
+    elif rest_write_ready:
         state = "FULL"
         remediation = "PiecesOS REST and user token metadata are both healthy."
         exit_code = 0
     else:
         state = "DEGRADED"
-        remediation = f"Unexpected /user status HTTP {user_status}."
+        remediation = f"Unexpected /user ({user_status}) or /models ({models_status}) status."
         exit_code = 1
 
     emit(
@@ -615,10 +617,11 @@ def cmd_health(args: argparse.Namespace) -> int:
             "version": version_val,
             "well_known_health": health_val,
             "user_http_status": user_status,
+            "models_http_status": models_status,
             "user_email": user_email,
             "token_metadata_status": token_status,
             "mcp_initialize_status": mcp_status,
-            "rest_write_ready": user_status == 200,
+            "rest_write_ready": rest_write_ready,
             "remediation": remediation,
         },
         args.format,

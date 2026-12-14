@@ -23,8 +23,9 @@ import pieces_rest  # noqa: E402
 
 
 class _MockPiecesState:
-    def __init__(self, signed_out: bool = False) -> None:
+    def __init__(self, signed_out: bool = False, empty_user_200: bool = False) -> None:
         self.signed_out = signed_out
+        self.empty_user_200 = empty_user_200
         self.app_id = "app-uuid-1111"
         self.summaries: dict[str, dict] = {
             "ws-seed-1": {
@@ -89,7 +90,9 @@ def _make_handler(state: _MockPiecesState):
                 self._send_text(200, "12.6.2")
                 return
             if path == "/user":
-                if state.signed_out:
+                if state.empty_user_200:
+                    self._send_json(200, {})
+                elif state.signed_out:
                     self._send_text(401, "Unauthenticated")
                 else:
                     self._send_json(
@@ -310,6 +313,16 @@ class PiecesRestTests(unittest.TestCase):
         self.assertEqual(code, 1)
         data = json.loads(out)
         self.assertEqual(data["status"], "SIGNED_OUT_401")
+        self.assertFalse(data["rest_write_ready"])
+
+    def test_health_empty_user_200_and_models_401_is_signed_out(self) -> None:
+        self.state.signed_out = True
+        self.state.empty_user_200 = True
+        code, out = _run_cli(["--url", self.base_url, "health"])
+        self.assertEqual(code, 1)
+        data = json.loads(out)
+        self.assertEqual(data["status"], "SIGNED_OUT_401")
+        self.assertEqual(data["models_http_status"], 401)
         self.assertFalse(data["rest_write_ready"])
 
     def test_health_offline(self) -> None:
