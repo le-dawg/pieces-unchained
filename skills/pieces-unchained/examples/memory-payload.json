@@ -1,0 +1,31 @@
+{
+  "connect_request": {
+    "application": {
+      "name": "OPEN_SOURCE",
+      "version": "1.0.0",
+      "platform": "MACOS"
+    }
+  },
+  "create_workstream_summary_request": {
+    "name": "Project Release: Example CLI",
+    "mechanism": "EXTERNAL_AGENT",
+    "model": "<Model object copied from GET /models>",
+    "annotations": [
+      {
+        "text": "Short 1-2 sentence executive description of the shipped project or milestone.",
+        "type": "DESCRIPTION",
+        "mechanism": "MANUAL"
+      },
+      {
+        "text": "# Detailed Markdown Summary\n\nInclude key symbols, file paths, root causes, decisions, and domain keywords.",
+        "type": "SUMMARY",
+        "mechanism": "MANUAL"
+      }
+    ]
+  },
+  "create_tag_request": {
+    "text": "project",
+    "mechanism": "MANUAL"
+  },
+  "associate_tag_endpoint": "POST /workstream_summary/{workstream_summary_id}/tags/associate/{tag_id}"
+}
