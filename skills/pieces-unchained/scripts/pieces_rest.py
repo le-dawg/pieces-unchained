@@ -327,6 +327,15 @@ def discover_base_url(
         return env_url.rstrip("/")
     if explicit_port:
         return f"http://127.0.0.1:{explicit_port}"
+    env_port = os.environ.get("PIECES_REST_PORT") or os.environ.get("PIECES_OS_PORT")
+    if env_port:
+        try:
+            port_num = int(env_port.strip())
+            if not (1 <= port_num <= 65535):
+                raise ValueError("out of range")
+        except ValueError as exc:
+            raise PiecesRestError(f"Invalid PIECES_REST_PORT / PIECES_OS_PORT: {env_port!r}") from exc
+        return f"http://127.0.0.1:{port_num}"
 
     cache = _load_connect_cache()
     cached_port = cache.get("port")
@@ -752,7 +761,13 @@ def _resolve_or_create_tag(client: PiecesClient, text: str, dry_run: bool = Fals
 def cmd_create_memory(args: argparse.Namespace) -> int:
     summary_text = args.summary
     if args.summary_file:
-        summary_text = Path(args.summary_file).read_text(encoding="utf-8")
+        summary_path = Path(args.summary_file)
+        if not summary_path.is_file():
+            raise PiecesRestError(f"Summary file not found: {args.summary_file}")
+        try:
+            summary_text = summary_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise PiecesRestError(f"Failed to read summary file {args.summary_file}: {exc}") from exc
     website_urls = getattr(args, "websites", None) or []
     if not summary_text or not args.description:
         raise PiecesRestError("--description and --summary (or --summary-file) are required.")

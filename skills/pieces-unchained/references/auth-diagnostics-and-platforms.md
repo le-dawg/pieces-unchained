@@ -13,8 +13,8 @@
 
 ## 2. Port Auto-Discovery Order
 
-1. Explicit `--url` flag or `PIECES_OS_URL` env var
-2. Explicit `--port` flag or `PIECES_OS_PORT` env var
+1. Explicit `--url` flag, or `PIECES_REST_URL` / `PIECES_OS_URL` env var
+2. Explicit `--port` flag, or `PIECES_REST_PORT` / `PIECES_OS_PORT` env var
 3. Fast TCP + `GET /.well-known/version` scan of `127.0.0.1` ports `39300..39333`
 
 ---

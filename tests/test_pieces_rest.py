@@ -520,6 +520,29 @@ class PiecesRestTests(unittest.TestCase):
         ce, _ = _run_cli(["external-boundary", "web_search"])
         self.assertEqual(ce, 2)
 
+    def test_env_port_discovery_and_missing_summary_file(self) -> None:
+        port = self.base_url.rsplit(":", 1)[-1]
+        with mock.patch.dict(os.environ, {"PIECES_REST_PORT": port}, clear=False):
+            self.assertEqual(pieces_rest.discover_base_url(), f"http://127.0.0.1:{port}")
+        with mock.patch.dict(os.environ, {"PIECES_REST_PORT": "bad-port"}, clear=False):
+            with self.assertRaises(pieces_rest.PiecesRestError):
+                pieces_rest.discover_base_url()
+
+        missing_path = str(Path(self.tmpdir.name) / "does-not-exist.md")
+        code, out = _run_cli(
+            [
+                "--url",
+                self.base_url,
+                "create-memory",
+                "--description",
+                "Test missing file",
+                "--summary-file",
+                missing_path,
+            ]
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("Summary file not found", out)
+
 
 if __name__ == "__main__":
     unittest.main()

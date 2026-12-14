@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-audit:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Validate SKILL.md and relative links
+        run: |
+          python -c "import pathlib, re; root = pathlib.Path('skills/pieces-unchained'); skill = root / 'SKILL.md'; text = skill.read_text(encoding='utf-8'); m = re.match(r'^---\n(.*?)\n---\n(.*)', text, re.S); assert m, 'Missing YAML frontmatter'; fm = m.group(1); assert 'name: pieces-unchained' in fm and 'description: Use when' in fm and len(fm) <= 1024, 'Invalid frontmatter'; words = len(text.split()); assert words <= 1500, f'Too many words: {words}'; broken = [link for link in re.findall(r'\[[^\]]+\]\((\./[^)#]+)', text) if not (root / link).exists()]; assert not broken, f'Broken links: {broken}'; print(f'SKILL.md OK ({words} words, {len(fm)} frontmatter chars)')"
+
+      - name: Verify CLI help
+        run: python skills/pieces-unchained/scripts/pieces_rest.py --help
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v

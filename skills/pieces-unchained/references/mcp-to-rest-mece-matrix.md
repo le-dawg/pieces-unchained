@@ -96,7 +96,7 @@ All routes accept `POST /<route>?transferables=true` with `{"engines": {"iterabl
 | # | MCP Tool | `pieces_rest.py` Subcommand | Verified Local REST Pipeline | Notes |
 | :-: | :--- | :--- | :--- | :--- |
 | 51 | `create_pieces_memory` | `create-memory` | `POST /connect` -> `GET /models` -> `POST /workstream_summaries/create` -> `GET /tags` + `POST /tags/create` -> `POST /workstream_summary/{id}/tags/associate/{tag_id}` -> anchors/websites -> bidirectional `GET` verification | Surpasses MCP `create_pieces_memory` by adding first-class `--tag`, `--file`, and `--url` linking + read-back verification. |
-| 52 | `search_memory` | `search-memory` | Parallel FTS + temporal across `workstream_summaries`, `workstream_events`, `hints`, `annotations`, `tags`, `persons`, `websites` + batch hydration | Supports `--persons`, `--hints`, `--sources`, `--modalities`, `--created-from/--to`, `--sort recency\|relevance`, `--mode standard\|lean`. |
+| 52 | `search_memory` | `search-memory` | Parallel FTS + temporal across `workstream_summaries`, `workstream_events`, `hints`, `annotations`, `tags`, `persons`, `websites` + batch hydration | Supports `--query` / `--hints`, `--modality`, `--created-from/--to`, `--sort recency\|relevance`, `--mode standard\|lean`, `--limit`. |
 | 53 | `ask_memory` | `ask-memory` | `POST /qgpt/relevance` (`{"query", "options": {"database": true, "question": false}}`) + `search-memory` evidence hydration | Never relies on cloud LLM generation; returns ranked local evidence for the calling agent. |
 | 54 | `ask_pieces_ltm` | `ask-memory --scope ltm` | Same + recent `WORKSTREAM_EVENTS` / `WORKSTREAM_SUMMARIES` temporal window | Alias scope prioritizing recent desktop LTM events and summaries. |
 
@@ -109,7 +109,7 @@ All routes accept `POST /<route>?transferables=true` with `{"engines": {"iterabl
 | 55 | `get_user_persona` | `persona` | `GET /user` + `GET /persons` + `GET /annotations` filtered to `HIERARCHICAL_PROFILE_SUMMARY` | Redacts `descope.open_AI.api_key` in output |
 | 56 | `extract_temporal_range` | `extract-temporal-range` | Pure deterministic Python NL date-range parser relative to local/UTC reference time | Works even when PiecesOS is offline |
 | 57 | `time_compute` | `time-compute` | Pure Python stdlib `datetime` + `zoneinfo` arithmetic (`now`, `add`, `diff`, `convert`) | Works even when PiecesOS is offline |
-| 58 | `web_search` | `boundary-check web-search` (explicit non-zero boundary) | **Explicit Boundary:** Use the host agent's native `search_web` / `curl` tool | External cloud service (Perplexity proxy inside gated MCP) — never spoofed. |
+| 58 | `web_search` | `external-boundary web_search` (explicit non-zero boundary) | **Explicit Boundary:** Use the host agent's native `search_web` / `curl` tool | External cloud service (Perplexity proxy inside gated MCP) — never spoofed. |
 
 ---
 

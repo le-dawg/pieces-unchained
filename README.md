@@ -71,7 +71,7 @@ Returns one of four actionable states:
 python3 skills/pieces-unchained/scripts/pieces_rest.py create-memory \
   --name "Project Release: my-project" \
   --description "Published v1.0 with automated REST verification." \
-  --summary-file CHANGELOG.md \
+  --summary-file ./README.md \
   --tag project --tag release \
   --file ./README.md \
   --website https://github.com/le-dawg/pieces-unchained \
